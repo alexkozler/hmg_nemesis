@@ -6,6 +6,7 @@ public class DrawerLogicRun {
 
     public static void main(String[] args) {
         defaults();
+        aNewInstallStartsWithTheManager();
         roundTrip();
         badValuesKeepDefaults();
         sixAtMostNoTwiceValidIds();
@@ -25,6 +26,22 @@ public class DrawerLogicRun {
         check(!DrawerConfig.parse("on=0\n").on, "off once turned off");
         check(c.shortcuts.isEmpty(), "no shortcuts");
         check("top".equals(c.edge) && "center".equals(c.area) && !c.handle && c.close == 8, "top, middle, no bar, 8 s");
+    }
+
+    private static void aNewInstallStartsWithTheManager() {
+        String m = "com.nemesis.manager";
+        DrawerConfig c = DrawerConfig.load(null, m);
+        check(c.on && m.equals(ids(c)), "nothing saved (new install, or update from a Manager without the drawer): "
+                + "the Manager only: " + ids(c));
+        // Unticked in one version, so saved as an empty list: a later update must not bring it back.
+        c.shortcuts.remove(m);
+        check(ids(DrawerConfig.load(c.format(), m)).isEmpty(), "an emptied list stays empty");
+        check("a,b".equals(ids(DrawerConfig.load("shortcuts=a,b\n", m))), "a saved list without it stays without it");
+        c = DrawerConfig.load(null, m);
+        c.add("eq.engine");
+        check(c.move("eq.engine", -1) && ("eq.engine," + m).equals(ids(DrawerConfig.load(c.format(), m))),
+                "it moves like any other, and stays where it was moved");
+        check(DrawerConfig.load(null, null).shortcuts.isEmpty(), "no first shortcut given, none added");
     }
 
     private static void roundTrip() {
